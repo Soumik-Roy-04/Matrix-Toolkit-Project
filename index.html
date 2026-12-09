@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Special Matrix Toolkit</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;background:#F4F5F7;color:#15181E}
+#app{display:flex;min-height:100vh}
+aside{width:270px;flex:none;background:#14161B;padding:26px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{color:#fff;font-size:20px;font-weight:700;padding:0 14px}
+.sub{color:#9AA3B2;font-size:13px;padding:4px 14px 0}
+.grp{font-size:12px;letter-spacing:.08em;color:#9AA3B2;margin:22px 14px 6px}
+.nav{display:block;width:100%;text-align:left;border:0;background:none;color:#C5CBD6;font:inherit;font-size:15px;padding:11px 14px;border-radius:8px;min-height:44px;cursor:pointer}
+.nav:hover{background:#222733}
+.nav.on{background:#0E8F7E;color:#fff;font-weight:600}
+#closeBtn{margin-top:auto;border:1px solid #3A4150;background:none;color:#C5CBD6;font:inherit;font-size:14px;padding:11px;border-radius:8px;cursor:pointer}
+#closeBtn:hover{background:#2A1F22;color:#fff}
+main{flex:1;padding:32px 40px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+h1{margin:0;font-size:28px}
+#desc{color:#596273;margin-top:4px;font-size:15px}
+#chip{display:flex;align-items:center;gap:8px;background:#E6F4F1;color:#0A5F54;border-radius:20px;padding:8px 14px;font-size:14px;font-weight:600}
+#chip i{width:9px;height:9px;border-radius:50%;background:#0E8F7E;display:inline-block}
+#chip.bad{background:#FBE9E9;color:#8A1F1F}#chip.bad i{background:#C0392B}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-top:24px}
+.card{background:#fff;border:1px solid #E1E5EC;border-radius:14px;padding:20px}
+.lbl{font-size:13px;font-weight:600;color:#596273;margin-bottom:10px;letter-spacing:.04em}
+.dim{display:flex;gap:8px;align-items:center;font-size:14px;color:#596273;margin-bottom:12px}
+.dim input{width:56px;height:34px;text-align:center;border:1px solid #CBD2DD;border-radius:6px;font:inherit;font-size:15px;background:#F4F5F7}
+.grid{display:grid;gap:8px}
+.cell{width:100%;min-width:0;height:46px;border:1px solid #CBD2DD;border-radius:8px;text-align:center;font:inherit;font-size:17px;color:#15181E;background:#fff}
+.cell:focus,.dim input:focus{outline:2px solid #0E8F7E;border-color:#0E8F7E}
+.cell.out{display:flex;align-items:center;justify-content:center;background:#E6F4F1;border-color:#0E8F7E;font-weight:700;color:#0A5F54;padding:0 6px}
+.par{display:flex;gap:16px;margin-top:14px}
+.par label{font-size:13px;color:#596273;display:flex;flex-direction:column;gap:4px}
+.par input{width:90px;height:38px;text-align:center;border:1px solid #CBD2DD;border-radius:8px;font:inherit;font-size:16px}
+#go{height:52px;padding:0 30px;border:0;border-radius:10px;background:#0E8F7E;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+#go:hover{background:#0B7869}
+#msg{color:#8A1F1F;font-size:14px;margin-left:14px}
+#console{flex:1;min-width:320px;background:#14161B;border-color:#14161B}
+#console .lbl{color:#9AA3B2}
+pre{margin:0;color:#7EE2D2;font-size:13px;line-height:1.55;font-family:Menlo,Consolas,monospace;white-space:pre-wrap;max-height:430px;overflow:auto}
+#closed{position:fixed;inset:0;background:#14161Bf2;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;font-size:20px}
+@media(max-width:800px){#app{flex-direction:column}aside{width:100%;height:auto;position:static}main{padding:20px}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside>
+<div class="brand">Matrix Toolkit</div>
+<div class="sub">C++ engine</div>
+<nav id="nav"></nav>
+<button id="closeBtn">Close program</button>
+</aside>
+<main>
+<div class="top">
+<div><h1 id="title"></h1><div id="desc"></div></div>
+<div id="chip"><i></i><span id="chipText">C++ program ready</span></div>
+</div>
+<div class="row" id="inputs"></div>
+<div style="margin-top:24px"><button id="go">Calculate</button><span id="msg"></span></div>
+<div class="row" id="outputs" style="display:none">
+<div class="card" id="resCard" style="display:none"><div class="lbl" id="resLbl">RESULT</div><div id="resGrid"></div></div>
+<div class="card" id="console"><div class="lbl">PROGRAM OUTPUT (printed by your C++ toolkit)</div><pre id="out"></pre></div>
+</div>
+</main>
+</div>
+<div id="closed"><div>Program closed.</div><div style="font-size:15px;color:#9AA3B2">You can close this tab.</div></div>
+<script>
+// ---------- The menu (same as the terminal menu) ----------
+// menu = main menu number, sub = sub-menu number, need = matrices needed
+// (A, B, K = kernel), grid = does the program print a result matrix?
+var MENU = [
+ {group:'BASIC', items:[
+  {name:'Addition', menu:1, sub:1, need:'AB', grid:true, desc:'A + B (both matrices need the same size)'},
+  {name:'Subtraction', menu:1, sub:2, need:'AB', grid:true, desc:'A - B (both matrices need the same size)'},
+  {name:'Multiplication', menu:1, sub:3, need:'AB', grid:true, desc:'A x B (columns of A must equal rows of B)'},
+  {name:'Transpose', menu:1, sub:4, need:'A', grid:true, desc:'Rows become columns'}]},
+ {group:'ADDITIONAL', items:[
+  {name:'Element-wise', menu:2, sub:1, need:'AB', grid:true, desc:'Multiply matching elements of A and B'},
+  {name:'Rotate 90', menu:2, sub:2, need:'A', grid:true, desc:'Rotate 90 degrees clockwise'},
+  {name:'Rotate 180', menu:2, sub:3, need:'A', grid:true, desc:'Rotate 180 degrees clockwise'},
+  {name:'Rotate 270', menu:2, sub:4, need:'A', grid:true, desc:'Rotate 270 degrees clockwise'},
+  {name:'Inverse', menu:2, sub:5, need:'A', grid:true, desc:'Inverse of a square matrix'},
+  {name:'Rank', menu:2, sub:6, need:'A', grid:false, desc:'Rank of the matrix'}]},
+ {group:'SPECIAL', items:[
+  {name:'Sparse matrix', menu:3, sub:1, need:'A', grid:false, desc:'Triplet representation of a sparse matrix'},
+  {name:'Upper triangular', menu:3, sub:2, need:'A', grid:false, desc:'Store only the part on and above the diagonal'},
+  {name:'Lower triangular', menu:3, sub:3, need:'A', grid:false, desc:'Store only the part on and below the diagonal'}]},
+ {group:'CONVOLUTION', items:[
+  {name:'Convolution', menu:4, sub:0, need:'AK', grid:true, desc:'Slide a kernel over matrix A (stride and padding)'}]}
+];
+
+// ---------- Matrix cards ----------
+var mats = {
+  A:{label:'MATRIX A', r:3, c:3, vals:[]},
+  B:{label:'MATRIX B', r:3, c:3, vals:[]},
+  K:{label:'KERNEL', r:2, c:2, vals:[]}
+};
+var stride = '1', padding = '0';
+var current = null;
+
+function value(m, i, j){ return (mats[m].vals[i] && mats[m].vals[i][j]) || ''; }
+
+function drawCard(key){
+  var m = mats[key];
+  var card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = '<div class="lbl">' + m.label + '</div>' +
+    '<div class="dim">Size <input type="number" min="1" max="50" id="r' + key + '" value="' + m.r + '" aria-label="rows of ' + m.label + '"> x ' +
+    '<input type="number" min="1" max="50" id="c' + key + '" value="' + m.c + '" aria-label="columns of ' + m.label + '"></div><div class="grid" id="g' + key + '"></div>';
+  document.getElementById('inputs').appendChild(card);
+  card.querySelector('#r' + key).onchange = function(){ resize(key); };
+  card.querySelector('#c' + key).onchange = function(){ resize(key); };
+  drawGrid(key);
+}
+
+function drawGrid(key){
+  var m = mats[key];
+  var g = document.getElementById('g' + key);
+  g.style.gridTemplateColumns = 'repeat(' + m.c + ', minmax(52px, 76px))';
+  g.innerHTML = '';
+  for (var i = 0; i < m.r; i++){
+    for (var j = 0; j < m.c; j++){
+      var cell = document.createElement('input');
+      cell.className = 'cell';
+      cell.placeholder = '0';
+      cell.value = value(key, i, j);
+      cell.setAttribute('aria-label', m.label + ' row ' + (i + 1) + ' column ' + (j + 1));
+      cell.oninput = (function(k, a, b){ return function(e){
+        if (!mats[k].vals[a]) mats[k].vals[a] = [];
+        mats[k].vals[a][b] = e.target.value; }; })(key, i, j);
+      g.appendChild(cell);
+    }
+  }
+}
+
+function resize(key){
+  var r = parseInt(document.getElementById('r' + key).value, 10);
+  var c = parseInt(document.getElementById('c' + key).value, 10);
+  if (!(r >= 1 && r <= 50 && c >= 1 && c <= 50)){
+    document.getElementById('r' + key).value = mats[key].r;
+    document.getElementById('c' + key).value = mats[key].c;
+    return;
+  }
+  mats[key].r = r; mats[key].c = c;
+  drawGrid(key);
+}
+
+// ---------- Choose an operation ----------
+function choose(op, button){
+  current = op;
+  var all = document.querySelectorAll('.nav');
+  for (var i = 0; i < all.length; i++) all[i].classList.remove('on');
+  button.classList.add('on');
+  document.getElementById('title').textContent = op.name;
+  document.getElementById('desc').textContent = op.desc;
+  document.getElementById('inputs').innerHTML = '';
+  document.getElementById('outputs').style.display = 'none';
+  document.getElementById('msg').textContent = '';
+  for (var n = 0; n < op.need.length; n++) drawCard(op.need[n]);
+  if (op.need.indexOf('K') >= 0){
+    var p = document.createElement('div');
+    p.className = 'card';
+    p.innerHTML = '<div class="lbl">SETTINGS</div><div class="par">' +
+      '<label>Stride<input type="number" id="stride" value="' + stride + '"></label>' +
+      '<label>Padding<input type="number" id="padding" value="' + padding + '"></label></div>';
+    document.getElementById('inputs').appendChild(p);
+    p.querySelector('#stride').oninput = function(e){ stride = e.target.value; };
+    p.querySelector('#padding').oninput = function(e){ padding = e.target.value; };
+  }
+}
+
+function buildMenu(){
+  var nav = document.getElementById('nav');
+  MENU.forEach(function(g){
+    var h = document.createElement('div');
+    h.className = 'grp'; h.textContent = g.group;
+    nav.appendChild(h);
+    g.items.forEach(function(op){
+      var b = document.createElement('button');
+      b.className = 'nav'; b.textContent = op.name;
+      b.onclick = function(){ choose(op, b); };
+      nav.appendChild(b);
+    });
+  });
+  choose(MENU[0].items[0], nav.querySelector('.nav'));
+}
+
+// ---------- Build the text that the terminal would receive ----------
+function matrixText(key){
+  var m = mats[key];
+  var text = m.r + ' ' + m.c + '\n';
+  for (var i = 0; i < m.r; i++){
+    var row = [];
+    for (var j = 0; j < m.c; j++){
+      var v = String(value(key, i, j)).trim();
+      if (v === '') v = '0';
+      if (isNaN(Number(v))) throw new Error(m.label + ': row ' + (i + 1) + ', column ' + (j + 1) + ' is not a number');
+      row.push(v);
+    }
+    text += row.join(' ') + '\n';
+  }
+  return text;
+}
+
+function buildInput(op){
+  var text = '';
+  if (op.sub > 0) text += op.sub + '\n';
+  text += matrixText('A');
+  if (op.need.indexOf('B') >= 0) text += matrixText('B');
+  if (op.need.indexOf('K') >= 0){
+    text += matrixText('K');
+    if (isNaN(Number(stride)) || stride.trim() === '') throw new Error('Stride must be a number');
+    if (isNaN(Number(padding)) || padding.trim() === '') throw new Error('Padding must be a number');
+    text += stride + '\n' + padding + '\n';
+  }
+  return text;
+}
+
+// ---------- Find the result matrix in the printed text ----------
+function findResult(output){
+  var markers = ['Result of', 'Rotation:', 'Inverse of Matrix A:', 'CONVOLUTION RESULT'];
+  var start = -1;
+  markers.forEach(function(m){ start = Math.max(start, output.lastIndexOf(m)); });
+  if (start < 0) return null;
+  var lines = output.substring(start).split('\n').slice(1);
+  var rows = [];
+  var number = /^\s*-?[0-9.]+(e[+-]?[0-9]+)?(\s+-?[0-9.]+(e[+-]?[0-9]+)?)*\s*$/i;
+  for (var i = 0; i < lines.length; i++){
+    var line = lines[i];
+    if (line.trim() === '' || line.trim() === 'Matrix:'){ if (rows.length > 0) break; continue; }
+    if (!number.test(line)) break;
+    rows.push(line.trim().split(/\s+/));
+  }
+  return rows.length > 0 ? rows : null;
+}
+
+function showResult(rows, op){
+  var card = document.getElementById('resCard');
+  if (!rows){ card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  document.getElementById('resLbl').textContent = 'RESULT (' + rows.length + ' x ' + rows[0].length + ')';
+  var g = document.getElementById('resGrid');
+  g.className = 'grid';
+  g.style.gridTemplateColumns = 'repeat(' + rows[0].length + ', minmax(64px, auto))';
+  g.innerHTML = '';
+  rows.forEach(function(row){ row.forEach(function(v){
+    var d = document.createElement('div');
+    d.className = 'cell out'; d.textContent = v;
+    g.appendChild(d);
+  }); });
+}
+
+function setChip(ok, text){
+  document.getElementById('chip').className = ok ? '' : 'bad';
+  document.getElementById('chipText').textContent = text;
+}
+
+// ---------- Calculate ----------
+document.getElementById('go').onclick = function(){
+  var msg = document.getElementById('msg');
+  msg.textContent = '';
+  var input;
+  try { input = buildInput(current); }
+  catch (e) { msg.textContent = e.message; return; }
+  fetch('/run?menu=' + current.menu, {method:'POST', body:input})
+    .then(function(r){ return r.text(); })
+    .then(function(output){
+      document.getElementById('outputs').style.display = 'flex';
+      document.getElementById('out').textContent = output.replace(/^\s+/, '');
+      showResult(current.grid ? findResult(output) : null, current);
+      setChip(true, 'Calculated by your C++ program');
+    })
+    .catch(function(){ setChip(false, 'Not connected to the C++ program'); });
+};
+
+// ---------- Close the program ----------
+document.getElementById('closeBtn').onclick = function(){
+  fetch('/quit', {method:'POST'}).finally(function(){
+    document.getElementById('closed').style.display = 'flex';
+  });
+};
+
+buildMenu();
+</script>
+</body>
+</html>
